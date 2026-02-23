@@ -22,9 +22,11 @@ export interface AppSettings {
 
 interface AppState {
   onboardingComplete: boolean;
+  isReady: boolean;
   settings: AppSettings;
   gallery: PhotoRecord[];
   setOnboardingComplete: (complete: boolean) => void;
+  setReady: () => void;
   loadOnboarding: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
   loadSettings: () => Promise<void>;
@@ -42,10 +44,12 @@ const defaultSettings: AppSettings = {
 
 export const useAppStore = create<AppState>((set, get) => ({
   onboardingComplete: false,
+  isReady: false,
   settings: defaultSettings,
   gallery: [],
 
   setOnboardingComplete: (complete) => set({ onboardingComplete: complete }),
+  setReady: () => set({ isReady: true }),
 
   loadOnboarding: async () => {
     try {

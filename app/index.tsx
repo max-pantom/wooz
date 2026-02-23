@@ -1,26 +1,23 @@
-import { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useAppStore } from '../store/useAppStore';
 import { colors, typography } from '../constants/theme';
 
 export default function Index() {
-  const router = useRouter();
-  const { onboardingComplete } = useAppStore();
+  const { onboardingComplete, isReady } = useAppStore();
 
-  useEffect(() => {
-    if (onboardingComplete) {
-      router.replace('/camera');
-    } else {
-      router.replace('/onboarding');
-    }
-  }, [onboardingComplete]);
+  if (!isReady) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.brand}>Wooz</Text>
+      </View>
+    );
+  }
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.brand}>Wooz</Text>
-    </View>
-  );
+  if (onboardingComplete) {
+    return <Redirect href="/camera" />;
+  }
+  return <Redirect href="/onboarding" />;
 }
 
 const styles = StyleSheet.create({

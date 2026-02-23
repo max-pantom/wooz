@@ -4,8 +4,11 @@
  */
 
 export const colors = {
-  primary: '#E53935',      // Dominant red
-  secondary: '#FFD54F',    // Yellow highlights
+  primary: '#DA1717',      // Dominant red
+  casing: '#DA1717',       // Device body
+  secondary: '#FFEA2A',    // Yellow capture button / accents
+  zoom: '#00EF40',         // Green zoom control (Figma)
+  recent: '#B39DDB',       // Purple recent photo
   black: '#0D0D0D',        // Near black text
   offWhite: '#F5F5F0',     // Off white surfaces
   white: '#FFFFFF',

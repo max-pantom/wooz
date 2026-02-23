@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useCallback, useRef } from 'react';
+import { Pressable, StyleSheet, View, Animated } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useAppStore } from '../store/useAppStore';
 
@@ -10,12 +10,28 @@ interface ShutterButtonProps {
 
 export function ShutterButton({ onPress, disabled }: ShutterButtonProps) {
   const { settings } = useAppStore();
+  const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = useCallback(() => {
     if (settings.hapticsEnabled) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-  }, [settings.hapticsEnabled]);
+    Animated.spring(scaleAnim, {
+      toValue: 0.92,
+      useNativeDriver: true,
+      speed: 50,
+      bounciness: 4,
+    }).start();
+  }, [settings.hapticsEnabled, scaleAnim]);
+
+  const handlePressOut = useCallback(() => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 50,
+      bounciness: 8,
+    }).start();
+  }, [scaleAnim]);
 
   const handlePress = useCallback(() => {
     if (disabled) return;
@@ -29,44 +45,71 @@ export function ShutterButton({ onPress, disabled }: ShutterButtonProps) {
   return (
     <Pressable
       onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       onPress={handlePress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.outer,
-        pressed && styles.outerPressed,
-      ]}
+      style={styles.outer}
       accessibilityLabel="Capture photo"
       accessibilityRole="button"
     >
-      <View style={[styles.inner, pressed && styles.innerPressed]} />
+      <Animated.View style={[styles.inner, { transform: [{ scale: scaleAnim }] }]}>
+        <View style={styles.plusContainer}>
+          <View style={styles.plusVertical} />
+          <View style={styles.plusHorizontal} />
+        </View>
+      </Animated.View>
     </Pressable>
   );
 }
 
-const SIZE = 88;
-const INNER_SIZE = 72;
+const SIZE = 120;
+const PLUS_BAR = 6;
+const PLUS_LENGTH = 50;
+const PLUS_OFFSET = (PLUS_LENGTH - PLUS_BAR) / 2;
 
 const styles = StyleSheet.create({
   outer: {
     width: SIZE,
     height: SIZE,
     borderRadius: SIZE / 2,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 6,
-    borderColor: '#0D0D0D',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  outerPressed: {
-    transform: [{ scale: 0.95 }],
-  },
   inner: {
-    width: INNER_SIZE,
-    height: INNER_SIZE,
-    borderRadius: INNER_SIZE / 2,
-    backgroundColor: '#E53935',
+    width: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
+    backgroundColor: '#FFEA2A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 8,
   },
-  innerPressed: {
-    transform: [{ scale: 0.92 }],
+  plusContainer: {
+    width: PLUS_LENGTH,
+    height: PLUS_LENGTH,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  plusVertical: {
+    position: 'absolute',
+    left: PLUS_OFFSET,
+    top: 0,
+    width: PLUS_BAR,
+    height: PLUS_LENGTH,
+    borderRadius: 3,
+    backgroundColor: '#3F3F3F',
+  },
+  plusHorizontal: {
+    position: 'absolute',
+    left: 0,
+    top: PLUS_OFFSET,
+    width: PLUS_LENGTH,
+    height: PLUS_BAR,
+    borderRadius: 3,
+    backgroundColor: '#3F3F3F',
   },
 });

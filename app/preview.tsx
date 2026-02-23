@@ -1,7 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View, Image, Text, StyleSheet, Pressable, Share as RNShare } from 'react-native';
+import { View, Image, Text, StyleSheet, Pressable, Share as RNShare, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as FileSystem from 'expo-file-system';
+import {
+  copyAsync,
+  getInfoAsync,
+  makeDirectoryAsync,
+  documentDirectory,
+} from 'expo-file-system/legacy';
 import { useAppStore } from '../store/useAppStore';
 import { colors, typography, spacing } from '../constants/theme';
 import { successHaptic, selectionTick } from '../utils/haptics';
@@ -24,15 +29,19 @@ export default function PreviewScreen() {
 
   const handleSave = async () => {
     selectionTick();
+    if (!documentDirectory) {
+      Alert.alert('Error', 'Unable to access storage');
+      return;
+    }
     try {
       const filename = `wooz_${Date.now()}.jpg`;
-      const dir = `${FileSystem.documentDirectory}wooz_photos`;
-      const exists = await FileSystem.getInfoAsync(dir);
+      const dir = `${documentDirectory}wooz_photos`;
+      const exists = await getInfoAsync(dir);
       if (!exists.exists) {
-        await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+        await makeDirectoryAsync(dir, { intermediates: true });
       }
       const destUri = `${dir}/${filename}`;
-      await FileSystem.copyAsync({ from: uri, to: destUri });
+      await copyAsync({ from: uri, to: destUri });
 
       const record = {
         id: `photo_${Date.now()}`,
@@ -45,7 +54,8 @@ export default function PreviewScreen() {
       await addPhoto(record);
       successHaptic();
     } catch (e) {
-      // ignore
+      console.error('Save failed:', e);
+      Alert.alert('Save failed', e instanceof Error ? e.message : 'Could not save photo');
     }
   };
 

@@ -1,15 +1,7 @@
-import { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Linking,
-  Platform,
-  Alert,
-} from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Pressable, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import { useAppStore } from '../store/useAppStore';
 import { colors, typography, spacing } from '../constants/theme';
 import { selectionTick } from '../utils/haptics';
@@ -40,6 +32,12 @@ export default function OnboardingScreen() {
     Linking.openSettings();
   };
 
+  useEffect(() => {
+    if (step === 'camera' && permission?.granted) {
+      completeOnboarding().then(() => router.replace('/camera'));
+    }
+  }, [step, permission?.granted]);
+
   if (step === 'splash') {
     return (
       <View style={styles.container}>
@@ -56,7 +54,7 @@ export default function OnboardingScreen() {
     );
   }
 
-  if (!permission?.granted) {
+  if (step === 'camera' && permission && !permission.granted) {
     return (
       <View style={styles.container}>
         <Text style={styles.title}>Camera access</Text>
@@ -96,7 +94,12 @@ export default function OnboardingScreen() {
     );
   }
 
-  return null;
+  return (
+    <View style={styles.container}>
+      <Text style={styles.brand}>Wooz</Text>
+      <Text style={styles.tagline}>Opening camera…</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

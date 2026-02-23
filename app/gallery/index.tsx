@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,95 +6,33 @@ import {
   Image,
   ScrollView,
   Dimensions,
-  Share as RNShare,
-  Alert,
+  FlatList,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as MediaLibrary from 'expo-media-library';
-import { useAppStore } from '../store/useAppStore';
-import { colors, typography, spacing } from '../constants/theme';
-import { selectionTick, successHaptic } from '../utils/haptics';
+import { useAppStore } from '../../store/useAppStore';
+import { colors, typography, spacing } from '../../constants/theme';
+import { selectionTick } from '../../utils/haptics';
 
 const { width } = Dimensions.get('window');
 const COLS = 3;
-const GAP = 4;
+const GAP = 6;
 const SIZE = (width - GAP * (COLS + 1)) / COLS;
 
 export default function GalleryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { gallery, removePhoto } = useAppStore();
+  const { gallery } = useAppStore();
 
-  const handleExport = async (photoUri: string) => {
+  const openPhoto = (id: string) => {
     selectionTick();
-    try {
-      const { status } = await MediaLibrary.requestPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert(
-          'Photo library access',
-          'Wooz needs access to save photos to your device. Open Settings to enable.',
-          [{ text: 'OK' }]
-        );
-        return;
-      }
-      await MediaLibrary.saveToLibraryAsync(photoUri);
-      successHaptic();
-    } catch (e) {
-      // ignore
-    }
-  };
-
-  const handleShare = async (photoUri: string) => {
-    selectionTick();
-    try {
-      await RNShare.share({
-        url: photoUri,
-        message: 'Photo from Wooz',
-      });
-    } catch (e) {
-      // ignore
-    }
-  };
-
-  const handleDelete = (id: string) => {
-    selectionTick();
-    Alert.alert(
-      'Delete photo',
-      'Remove this photo from your gallery?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => removePhoto(id),
-        },
-      ]
-    );
+    router.push(`/gallery/${id}`);
   };
 
   const renderItem = ({ item }: { item: (typeof gallery)[0] }) => (
     <Pressable
-      style={styles.thumb}
-      key={item.id}
-      onPress={() => {
-        selectionTick();
-        // For v0, we could open a detail view - for now just show actions
-        Alert.alert(
-          'Photo',
-          undefined,
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Export', onPress: () => handleExport(item.uri) },
-            { text: 'Share', onPress: () => handleShare(item.uri) },
-            {
-              text: 'Delete',
-              style: 'destructive',
-              onPress: () => handleDelete(item.id),
-            },
-          ]
-        );
-      }}
+      style={({ pressed }) => [styles.thumb, pressed && styles.thumbPressed]}
+      onPress={() => openPhoto(item.id)}
     >
       <Image source={{ uri: item.uri }} style={styles.thumbImage} resizeMode="cover" />
     </Pressable>
@@ -123,13 +60,14 @@ export default function GalleryScreen() {
           <Text style={styles.emptySubtext}>Take a photo to get started</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.grid}>
-          {gallery.map((item) => (
-            <View key={item.id} style={styles.thumbWrap}>
-              {renderItem({ item })}
-            </View>
-          ))}
-        </ScrollView>
+        <FlatList
+          data={gallery}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id}
+          numColumns={COLS}
+          contentContainerStyle={styles.grid}
+          columnWrapperStyle={styles.row}
+        />
       )}
     </View>
   );
@@ -138,7 +76,7 @@ export default function GalleryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.casing,
   },
   header: {
     flexDirection: 'row',
@@ -172,8 +110,13 @@ const styles = StyleSheet.create({
   thumb: {
     width: SIZE,
     height: SIZE,
-    borderRadius: 8,
+    borderRadius: 10,
     overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.15)',
+  },
+  thumbPressed: {
+    opacity: 0.9,
   },
   thumbImage: {
     width: '100%',
